@@ -2,7 +2,7 @@
 
 This tool performs discovery and inventory of AWS resources, exporting the results into organized CSV files. It is specifically designed to be lightweight, easy to run, and highly suitable for execution **directly within AWS CloudShell**.
 
-The script's output is neatly saved into a timestamped directory, provides an aggregated summary (`summary.csv`), and automatically compresses the results into a `.zip` file for straightforward downloading.
+The script's output is neatly saved into a timestamped directory, provides an aggregated summary (`summary.csv`), an audit-ready error report (`errors.csv`), and automatically compresses the results into a `.zip` file for straightforward downloading.
 
 ## 🚀 Prerequisites
 
@@ -24,6 +24,7 @@ The tool is divided into 5 modules based on AWS resource categories:
 
 1. **Compute** (`aws_discovery_compute.py`)
    - EC2 Instances, EBS Volumes, Key Pairs
+   - **EKS Clusters, ECS Clusters, ECR Repositories**
 2. **Network** (`aws_discovery_network.py`)
    - VPCs, Subnets, Internet Gateways, NAT Gateways, Route Tables, Security Groups, Elastic IPs
 3. **Database** (`aws_discovery_database.py`)
@@ -44,13 +45,20 @@ Simply run the main script without any arguments to discover all resource catego
 python3 run_discovery.py
 ```
 
-### 2. Specify an AWS Region
-Use the `--region` argument to discover resources in a specific region.
+### 2. Specify AWS Region (Single or Multi-Region Manual)
+Use `--region` to discover resources in one or more regions.
 
+Single region:
 ```bash
 python3 run_discovery.py --region ap-southeast-1
 ```
-*(Note: Global resources like IAM and Route53 will automatically fetch data using the `us-east-1` endpoint, regardless of this flag).*
+
+Multiple regions (manual list, comma-separated):
+```bash
+python3 run_discovery.py --region ap-southeast-3,ap-southeast-1
+```
+
+> Global resources like IAM and Route53 are still discovered via global endpoints and reported as `Global`.
 
 ### 3. Run Specific Categories (Filtering)
 If you only need to inventory specific components, such as Network and Compute:
@@ -72,11 +80,12 @@ python3 run_discovery.py --no-zip
 
 Upon completion, the tool generates an output directory and a ZIP archive.
 
-Example structure for an execution on June 21, 2026, at 15:30:
+Example structure:
 
 ```text
 aws_discovery_20260621_153000/
 ├── summary.csv
+├── errors.csv
 ├── compute/
 │   └── compute_20260621_153000.csv
 ├── database/
@@ -93,4 +102,5 @@ aws_discovery_20260621_153000.zip
 
 - **Category Directories**: Each category has its own subfolder containing the raw discovery data (CSV format).
 - **`summary.csv`**: A top-level CSV file containing the aggregated count of successfully discovered resources per category.
+- **`errors.csv`**: Audit-ready error log with category/resource/region/API operation/message for failed calls.
 - **ZIP Archive**: Contains the entire output folder, ready to be downloaded (highly useful in AWS CloudShell where you can simply click `Actions > Download file` and provide the `.zip` file path).

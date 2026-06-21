@@ -13,6 +13,21 @@ def default_region():
     return os.environ.get("AWS_REGION") or os.environ.get("AWS_DEFAULT_REGION") or DEFAULT_REGION
 
 
+def parse_regions(region_value=None):
+    raw = region_value or default_region()
+    parts = [r.strip() for r in str(raw).split(",") if r.strip()]
+    if not parts:
+        return [default_region()]
+
+    seen = set()
+    regions = []
+    for region in parts:
+        if region not in seen:
+            seen.add(region)
+            regions.append(region)
+    return regions
+
+
 def safe(val, default="-"):
     if val is None or val == "":
         return default
@@ -65,14 +80,28 @@ def aws_paginate(client, operation_name, result_key, **kwargs):
 
 class DiscoveryContext:
     def __init__(self, region=None):
-        self.region = region or default_region()
+        self.regions = parse_regions(region)
+        self.region = self.regions[0]
         self.timestamp = datetime.datetime.now(JAKARTA_TZ).strftime("%Y%m%d_%H%M%S")
         self.out_dir = f"aws_discovery_{self.timestamp}"
         self.summary_counts = {}
+        self.errors = []
 
     def add_summary(self, category, resource_type, count):
         key = (category, resource_type)
         self.summary_counts[key] = self.summary_counts.get(key, 0) + count
+
+    def add_error(self, category, resource_type, region, operation, message):
+        self.errors.append(
+            {
+                "Timestamp": self.timestamp,
+                "Category": category,
+                "ResourceType": resource_type,
+                "Region": region or "-",
+                "Operation": operation,
+                "Message": message,
+            }
+        )
 
     def write_csv(self, category, filename, headers, rows):
         category_dir = os.path.join(self.out_dir, category)
@@ -102,6 +131,28 @@ class DiscoveryContext:
                     writer.writerow([category, resource_type, count])
         return path
 
+    def write_errors_csv(self):
+        os.makedirs(self.out_dir, exist_ok=True)
+        path = os.path.join(self.out_dir, "errors.csv")
+        with open(path, "w", newline="", encoding="utf-8") as f:
+            writer = csv.writer(f)
+            writer.writerow(["Timestamp", "Category", "ResourceType", "Region", "Operation", "Message"])
+            if not self.errors:
+                writer.writerow([self.timestamp, "-", "-", "-", "-", "No errors"])
+            else:
+                for err in self.errors:
+                    writer.writerow(
+                        [
+                            err["Timestamp"],
+                            err["Category"],
+                            err["ResourceType"],
+                            err["Region"],
+                            err["Operation"],
+                            err["Message"],
+                        ]
+                    )
+        return path
+
     def create_zip(self):
         return shutil.make_archive(self.out_dir, "zip", root_dir=".", base_dir=self.out_dir)
 
@@ -109,6 +160,10 @@ class DiscoveryContext:
         print("\n--- Summary ---")
         if not self.summary_counts:
             print("No resources found.")
-            return
-        for (category, resource_type), count in sorted(self.summary_counts.items()):
-            print(f"{category}/{resource_type}: {count}")
+        else:
+            for (category, resource_type), count in sorted(self.summary_counts.items()):
+                print(f"{category}/{resource_type}: {count}")
+
+        print("\n--- Audit ---")
+        print(f"Regions scanned: {', '.join(self.regions)}")
+        print(f"Errors recorded: {len(self.errors)}")

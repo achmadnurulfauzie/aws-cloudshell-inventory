@@ -12,7 +12,10 @@ def parse_args():
     parser.add_argument(
         "--region",
         default=default_region(),
-        help=f"AWS region for regional services. Default: AWS_REGION/AWS_DEFAULT_REGION or {DEFAULT_REGION}.",
+        help=(
+            "AWS region(s) for regional services. "
+            f"Accepts comma-separated list. Default: AWS_REGION/AWS_DEFAULT_REGION or {DEFAULT_REGION}."
+        ),
     )
     parser.add_argument("--compute", action="store_true", help="Run compute discovery only/with selected categories.")
     parser.add_argument("--network", action="store_true", help="Run network discovery only/with selected categories.")
@@ -34,18 +37,23 @@ def selected_categories(args):
 def run_category(category, ctx):
     if category == "compute":
         from aws_discovery_compute import discover_compute
+
         discover_compute(ctx)
     elif category == "network":
         from aws_discovery_network import discover_network
+
         discover_network(ctx)
     elif category == "database":
         from aws_discovery_database import discover_database
+
         discover_database(ctx)
     elif category == "iam":
         from aws_discovery_iam import discover_iam
+
         discover_iam(ctx)
     elif category == "supporting":
         from aws_discovery_supporting import discover_supporting
+
         discover_supporting(ctx)
 
 
@@ -54,7 +62,7 @@ def main():
     ctx = DiscoveryContext(args.region)
     categories = selected_categories(args)
 
-    print(f"Starting AWS discovery in region: {ctx.region}")
+    print(f"Starting AWS discovery in regions: {', '.join(ctx.regions)}")
     print(f"Output directory: {ctx.out_dir}")
     print("Selected categories: " + ", ".join(categories))
     print("")
@@ -63,9 +71,11 @@ def main():
         run_category(category, ctx)
 
     summary_path = ctx.write_summary_csv()
+    errors_path = ctx.write_errors_csv()
     ctx.print_summary()
 
     print(f"\nSummary CSV: ./{summary_path}")
+    print(f"Errors CSV: ./{errors_path}")
     print(f"Results saved in: ./{ctx.out_dir}/")
 
     if args.no_zip:
