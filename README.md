@@ -20,7 +20,7 @@ Additionally, the environment executing the script **must have adequate IAM Perm
 
 ## 📂 Supported Resources
 
-The tool is divided into 5 modules based on AWS resource categories:
+The tool is divided into 6 modules based on AWS resource categories:
 
 1. **Compute** (`aws_discovery_compute.py`)
    - EC2 Instances, EBS Volumes, Key Pairs
@@ -31,7 +31,9 @@ The tool is divided into 5 modules based on AWS resource categories:
    - RDS Instances, DB Subnet Groups, DB Parameter Groups
 4. **IAM** (`aws_discovery_iam.py`)
    - IAM Instance Profiles, IAM Roles (Specifically identifying those with EC2 Trust Policies)
-5. **Supporting** (`aws_discovery_supporting.py`)
+5. **IAM Users** (`aws_discovery_iam_users.py`)
+   - IAM Users, User Groups, Group Policies, Direct User Policies
+6. **Supporting** (`aws_discovery_supporting.py`)
    - S3 Buckets, Load Balancers, Target Groups, Route53 Hosted Zones, CloudWatch Log Groups
 
 ## 🛠 Usage Instructions
@@ -67,6 +69,12 @@ If you only need to inventory specific components, such as Network and Compute:
 python3 run_discovery.py --compute --network
 ```
 
+To inventory IAM users, their groups, group policies, and direct user policies:
+
+```bash
+python3 run_discovery.py --iam-users
+```
+
 ### 4. Skip ZIP Creation
 The tool automatically creates a ZIP archive at the end of the process. If you wish to skip ZIP creation:
 
@@ -92,6 +100,8 @@ aws_discovery_20260621_153000/
 │   └── database_20260621_153000.csv
 ├── iam/
 │   └── iam_20260621_153000.csv
+├── iam_users/
+│   └── iam_users_20260621_153000.csv
 ├── network/
 │   └── network_20260621_153000.csv
 └── supporting/

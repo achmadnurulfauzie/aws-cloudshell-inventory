@@ -2,7 +2,7 @@ import argparse
 
 from discovery_core import DEFAULT_REGION, DiscoveryContext, default_region
 
-CATEGORIES = ["compute", "network", "database", "iam", "supporting"]
+CATEGORIES = ["compute", "network", "database", "iam", "iam_users", "supporting"]
 
 
 def parse_args():
@@ -21,6 +21,7 @@ def parse_args():
     parser.add_argument("--network", action="store_true", help="Run network discovery only/with selected categories.")
     parser.add_argument("--database", action="store_true", help="Run database discovery only/with selected categories.")
     parser.add_argument("--iam", action="store_true", help="Run IAM discovery only/with selected categories.")
+    parser.add_argument("--iam-users", dest="iam_users", action="store_true", help="Run IAM users discovery only/with selected categories.")
     parser.add_argument("--supporting", action="store_true", help="Run supporting discovery only/with selected categories.")
     parser.add_argument("--no-zip", action="store_true", help="Skip creating the final zip file.")
     return parser.parse_args()
@@ -51,6 +52,10 @@ def run_category(category, ctx):
         from aws_discovery_iam import discover_iam
 
         discover_iam(ctx)
+    elif category == "iam_users":
+        from aws_discovery_iam_users import discover_iam_users
+
+        discover_iam_users(ctx)
     elif category == "supporting":
         from aws_discovery_supporting import discover_supporting
 
